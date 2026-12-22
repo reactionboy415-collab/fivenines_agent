@@ -11,7 +11,7 @@ Each disk also carries ``DiskNumber``, the N of the ``PhysicalDriveN`` key its
 ``io`` row is reported under (psutil's ``disk_io_counters(perdisk=True)``), so
 the server can tell which ``io`` row an attached VHD/VHDX disk (``BusType``
 15, File Backed Virtual) is. The number is ``MSFT_Disk.Number``, read in the
-same PowerShell process as ``MSFT_PhysicalDisk`` so the 5s bound still covers
+same PowerShell process as ``MSFT_PhysicalDisk`` so the 10s bound still covers
 both. ``MSFT_Disk.Location`` is never read: for a profile container it is a
 file path holding a user name.
 """
@@ -24,7 +24,7 @@ from fivenines_agent.env import is_windows
 from fivenines_agent.subprocess_utils import get_clean_env
 
 # Hard timeout matching the existing smartctl/mdadm subprocess pattern.
-WMI_TIMEOUT_SECONDS = 5
+WMI_TIMEOUT_SECONDS = 10
 
 # One process, two classes. MSFT_PhysicalDisk failing is the collector failing
 # (Stop turns it into a non-zero exit). MSFT_Disk must never cost the rows:
@@ -36,7 +36,7 @@ WMI_TIMEOUT_SECONDS = 5
 # rows are sent; MSFT_Disk.Location is never requested. Both lists are built
 # with @() so a single row stays a list, but the parser accepts the collapsed
 # form too.
-MSFT_DISK_SKIP_AFTER_MS = 2500
+MSFT_DISK_SKIP_AFTER_MS = 5000
 
 _PHYSICAL_DISK_QUERY = (
     "$ErrorActionPreference = 'Stop'; "
@@ -64,11 +64,11 @@ _JOIN_KEYS = ("DeviceId", "UniqueId")
 # Each counter is emitted next to its disk's ObjectId, the join key. Image disks
 # (BusType 15) are skipped: a session host attaches dozens and they carry no
 # counters worth reading. The walk stops after RELIABILITY_BUDGET_MS and each
-# association call has a 1s operation timeout, so it ends inside the 5s bound
+# association call has a 1s operation timeout, so it ends inside the 10s bound
 # with what it has; one disk's failure skips that disk only. A non-administrator
 # (the MSI's service account) is refused the counters by the provider: the
 # association returns nothing and no row carries reliability.
-RELIABILITY_BUDGET_MS = 2500
+RELIABILITY_BUDGET_MS = 5000
 
 _COUNTER_FIELDS = (
     "DeviceId, Temperature, TemperatureMax, PowerOnHours, "
